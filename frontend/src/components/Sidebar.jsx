@@ -20,14 +20,14 @@ const navigation = [
       { name: "Dashboard", icon: LayoutDashboard, path: "/" },
       { name: "Report Issue", icon: FilePlus2, path: "/report-issue" },
       { name: "My Complaints", icon: ClipboardList, path: "/my-complaints" },
-      { name: "Explore Issues", icon: Map },
+      { name: "Explore Issues", icon: Map, path: "/explore-issues" },
     ],
   },
   {
     title: "INTELLIGENCE",
     items: [
-      { name: "AI Assistant", icon: Bot, badge: "AI" },
-      { name: "Analytics", icon: ChartNoAxesCombined },
+      { name: "AI Assistant", icon: Bot, badge: "AI", path: "/ai-assistant" },
+      { name: "Analytics", icon: ChartNoAxesCombined, path: "/analytics" },
     ],
   },
 ];
