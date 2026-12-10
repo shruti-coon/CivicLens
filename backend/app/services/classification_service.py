@@ -29,11 +29,20 @@ CATEGORY_RULES = {
     ],
 
     "Electrical Hazard": [
-        "exposed electrical wires", "exposed wires",
-        "live wire", "electrical hazard", "electric shock",
-        "sparking wires", "broken electrical cable"
-    ],
-
+    "exposed electrical wires",
+    "exposed wires",
+    "live wire",
+    "live wires",
+    "electrical hazard",
+    "electric shock",
+    "electrocuted",
+    "electrocution",
+    "electrocute",
+    "shock hazard",
+    "sparking wires",
+    "hanging wires",
+    "broken electrical cable"
+],
     "Public Infrastructure": [
         "building", "park", "public property",
         "bench", "bus stop"

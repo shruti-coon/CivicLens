@@ -46,3 +46,12 @@ export const complaintAPI = {
 };
 
 export default API;
+export const assistantAPI = {
+  chat: async (message) => {
+    const response = await API.post("/assistant/chat", {
+      message,
+    });
+
+    return response.data;
+  },
+};

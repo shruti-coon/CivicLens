@@ -3,16 +3,19 @@ import re
 
 PRIORITY_RULES = {
     "Critical": [
-        "life threatening",
-        "emergency",
-        "fire",
-        "electrocution",
-        "electric shock",
-        "gas leak",
-        "building collapse",
-        "major accident"
-    ],
-
+    "life threatening",
+    "emergency",
+    "fire",
+    "electrocution",
+    "electrocuted",
+    "could get electrocuted",
+    "risk of electrocution",
+    "electric shock",
+    "shock hazard",
+    "gas leak",
+    "building collapse",
+    "major accident"
+],
     "High": [
         "accident",
         "dangerous",

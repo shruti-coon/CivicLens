@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes.complaints import router as complaints_router
+from app.api.routes.assistant import router as assistant_router
 
 
 app = FastAPI(
@@ -10,8 +11,8 @@ app = FastAPI(
     version="1.0.0",
 )
 
-from fastapi.middleware.cors import CORSMiddleware
 
+# CORS Configuration
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -26,9 +27,9 @@ app.add_middleware(
 )
 
 
-
 # Register API routes
 app.include_router(complaints_router)
+app.include_router(assistant_router)
 
 
 @app.get("/")
