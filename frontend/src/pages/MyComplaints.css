@@ -518,3 +518,208 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* =================================
+   CIVICLENS AI ANALYSIS
+================================= */
+
+.complaint-ai-panel {
+  margin-top: 19px;
+  padding: 17px 18px;
+  background: linear-gradient(
+    120deg,
+    rgba(99, 102, 241, 0.09),
+    rgba(139, 92, 246, 0.045)
+  );
+  border: 1px solid rgba(139, 92, 246, 0.22);
+  border-radius: 12px;
+}
+
+.ai-panel-heading {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-bottom: 17px;
+}
+
+.ai-heading-icon {
+  width: 37px;
+  height: 37px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: #c4b5fd;
+  background: rgba(139, 92, 246, 0.17);
+  border-radius: 10px;
+}
+
+.ai-panel-heading h4 {
+  color: #e9e5ff;
+  font-size: 14px;
+  font-weight: 700;
+  margin: 0 0 3px;
+}
+
+.ai-panel-heading span {
+  color: #8e9bb1;
+  font-size: 11px;
+}
+
+.ai-sparkle {
+  margin-left: auto;
+  color: #a78bfa;
+}
+
+.ai-analysis-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(139, 92, 246, 0.15);
+}
+
+.ai-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ai-detail-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #8998b0;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.ai-detail-label svg {
+  color: #a78bfa;
+  flex-shrink: 0;
+}
+
+.ai-detail strong {
+  color: #e2e8f0;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.ai-detail strong.ai-priority {
+  width: fit-content;
+  padding: 4px 9px;
+  border-radius: 6px;
+}
+
+.ai-priority.low {
+  color: #86efac;
+  background: rgba(34, 197, 94, 0.12);
+}
+
+.ai-priority.medium {
+  color: #facc15;
+  background: rgba(234, 179, 8, 0.12);
+}
+
+.ai-priority.high {
+  color: #fb923c;
+  background: rgba(249, 115, 22, 0.12);
+}
+
+.ai-priority.critical {
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.15);
+}
+
+.ai-explanation,
+.ai-recommendation {
+  margin-top: 15px;
+}
+
+.ai-explanation > span,
+.ai-recommendation > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 7px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.ai-explanation > span {
+  color: #fdba74;
+}
+
+.ai-recommendation > span {
+  color: #c4b5fd;
+}
+
+.ai-explanation p,
+.ai-recommendation p {
+  color: #b6c2d4;
+  font-size: 12px;
+  line-height: 1.65;
+  margin: 0;
+}
+
+/* CRITICAL COMPLAINT HIGHLIGHT */
+
+.my-complaint-item.critical-complaint {
+  position: relative;
+}
+
+.my-complaint-item.critical-complaint .complaint-item-icon {
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.13);
+}
+
+.my-complaint-item.critical-complaint .complaint-ai-panel {
+  border-color: rgba(239, 68, 68, 0.32);
+  background: linear-gradient(
+    120deg,
+    rgba(239, 68, 68, 0.09),
+    rgba(139, 92, 246, 0.035)
+  );
+}
+
+.my-complaint-item.critical-complaint .ai-heading-icon {
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.14);
+}
+
+/* REFRESH ANIMATION */
+
+.refresh-spinning {
+  animation: complaint-spin 1s linear infinite;
+}
+
+@keyframes complaint-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* RESPONSIVE AI PANEL */
+
+@media (max-width: 800px) {
+  .ai-analysis-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 550px) {
+  .complaint-ai-panel {
+    padding: 14px;
+  }
+
+  .ai-analysis-grid {
+    grid-template-columns: 1fr;
+    gap: 15px;
+  }
+
+  .ai-detail {
+    gap: 5px;
+  }
+}

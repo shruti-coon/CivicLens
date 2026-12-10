@@ -12,11 +12,12 @@ import {
   Waves,
   Building2,
   Filter,
-  ArrowUpRight,
   Map,
   Activity,
+  RefreshCw,
 } from "lucide-react";
 
+import { complaintAPI } from "../services/api";
 import "./ExploreIssues.css";
 
 const demoIssues = [
@@ -111,33 +112,66 @@ const categoryIcons = {
 function ExploreIssues() {
   const [communityIssues, setCommunityIssues] = useState([]);
   const [search, setSearch] = useState("");
+
   const [categoryFilter, setCategoryFilter] =
     useState("All Categories");
+
   const [statusFilter, setStatusFilter] = useState("All");
   const [priorityFilter, setPriorityFilter] = useState("All");
 
-  useEffect(() => {
-    const saved = JSON.parse(
-      localStorage.getItem("civiclens_complaints") || "[]"
-    );
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-    setCommunityIssues(saved);
+  // Fetch actual complaints from the backend
+  const loadIssues = async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const data = await complaintAPI.getAll();
+
+      setCommunityIssues(
+        data.map((issue) => ({
+          ...issue,
+          isDemo: false,
+        }))
+      );
+    } catch (err) {
+      console.error("Failed to fetch community issues:", err);
+
+      setError(
+        "Unable to load live complaints. Please check your backend connection."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadIssues();
   }, []);
 
-  // Demo issues + locally submitted complaints.
+  // Combine real backend records and clearly labelled demo records
   const allIssues = useMemo(() => {
-    return [
-      ...communityIssues.map((issue) => ({
-        ...issue,
-        isDemo: false,
-      })),
-      ...demoIssues.map((issue) => ({
-        ...issue,
-        isDemo: true,
-      })),
-    ];
+    const realIssues = communityIssues.map((issue) => ({
+      ...issue,
+      id: issue.id,
+      reference: issue.complaint_id,
+      createdAt: issue.created_at,
+      isDemo: false,
+    }));
+
+    const sampleIssues = demoIssues.map((issue) => ({
+      ...issue,
+      reference: issue.id,
+      createdAt: issue.date,
+      isDemo: true,
+    }));
+
+    return [...realIssues, ...sampleIssues];
   }, [communityIssues]);
 
+  // Apply filters
   const filteredIssues = allIssues.filter((issue) => {
     const query = search.toLowerCase();
 
@@ -145,17 +179,19 @@ function ExploreIssues() {
       issue.title?.toLowerCase().includes(query) ||
       issue.location?.toLowerCase().includes(query) ||
       issue.category?.toLowerCase().includes(query) ||
-      issue.id?.toLowerCase().includes(query);
+      issue.reference?.toLowerCase().includes(query);
 
     const matchesCategory =
       categoryFilter === "All Categories" ||
       issue.category === categoryFilter;
 
     const matchesStatus =
-      statusFilter === "All" || issue.status === statusFilter;
+      statusFilter === "All" ||
+      issue.status === statusFilter;
 
     const matchesPriority =
-      priorityFilter === "All" || issue.priority === priorityFilter;
+      priorityFilter === "All" ||
+      issue.priority === priorityFilter;
 
     return (
       matchesSearch &&
@@ -165,6 +201,7 @@ function ExploreIssues() {
     );
   });
 
+  // Dynamic statistics
   const totalIssues = allIssues.length;
 
   const pendingCount = allIssues.filter(
@@ -190,6 +227,8 @@ function ExploreIssues() {
   };
 
   const formatDate = (date) => {
+    if (!date) return "Date unavailable";
+
     return new Date(date).toLocaleDateString("en-IN", {
       day: "numeric",
       month: "short",
@@ -230,6 +269,7 @@ function ExploreIssues() {
           <div className="explore-stat-icon purple">
             <Map size={21} />
           </div>
+
           <div>
             <p>Total Issues</p>
             <h2>{totalIssues}</h2>
@@ -240,6 +280,7 @@ function ExploreIssues() {
           <div className="explore-stat-icon orange">
             <AlertTriangle size={21} />
           </div>
+
           <div>
             <p>Pending</p>
             <h2>{pendingCount}</h2>
@@ -250,6 +291,7 @@ function ExploreIssues() {
           <div className="explore-stat-icon blue">
             <Activity size={21} />
           </div>
+
           <div>
             <p>In Progress</p>
             <h2>{progressCount}</h2>
@@ -260,6 +302,7 @@ function ExploreIssues() {
           <div className="explore-stat-icon green">
             <Activity size={21} />
           </div>
+
           <div>
             <p>Resolved</p>
             <h2>{resolvedCount}</h2>
@@ -275,14 +318,20 @@ function ExploreIssues() {
         <div className="explore-content-header">
           <div>
             <h2>Community Reports</h2>
+
             <p>
               Browse civic issues reported across different locations.
             </p>
           </div>
 
-          <span className="explore-results-count">
-            {filteredIssues.length} Issues Found
-          </span>
+          <button
+            className="refresh-complaints"
+            onClick={loadIssues}
+            disabled={loading}
+          >
+            <RefreshCw size={16} />
+            {loading ? "Loading..." : "Refresh"}
+          </button>
         </div>
 
         {/* FILTERS */}
@@ -340,9 +389,32 @@ function ExploreIssues() {
 
         </div>
 
-        {/* ISSUE GRID */}
+        {/* LOADING */}
 
-        {filteredIssues.length === 0 ? (
+        {loading ? (
+
+          <div className="explore-empty">
+            <RefreshCw size={35} />
+            <h3>Loading community reports...</h3>
+            <p>Fetching the latest complaints from CivicLens.</p>
+          </div>
+
+        ) : error ? (
+
+          <div className="explore-empty">
+            <AlertTriangle size={35} />
+            <h3>Unable to load reports</h3>
+            <p>{error}</p>
+
+            <button
+              className="refresh-complaints"
+              onClick={loadIssues}
+            >
+              Try Again
+            </button>
+          </div>
+
+        ) : filteredIssues.length === 0 ? (
 
           <div className="explore-empty">
             <Search size={35} />
@@ -359,7 +431,10 @@ function ExploreIssues() {
                 categoryIcons[issue.category] || AlertTriangle;
 
               return (
-                <article className="explore-issue-card" key={issue.id}>
+                <article
+                  className="explore-issue-card"
+                  key={`${issue.isDemo ? "demo" : "real"}-${issue.id}`}
+                >
 
                   <div className="issue-card-top">
 
@@ -380,7 +455,8 @@ function ExploreIssues() {
                   <div className="issue-card-body">
 
                     <div className="issue-card-reference">
-                      {issue.id}
+                      {issue.reference}
+
                       {issue.isDemo && (
                         <span className="demo-tag">DEMO</span>
                       )}
@@ -401,7 +477,7 @@ function ExploreIssues() {
 
                       <span>
                         <CalendarDays size={15} />
-                        {formatDate(issue.createdAt || issue.date)}
+                        {formatDate(issue.createdAt)}
                       </span>
 
                     </div>
@@ -435,12 +511,15 @@ function ExploreIssues() {
 
       </div>
 
+      {/* DISCLAIMER */}
+
       <div className="explore-disclaimer">
         <AlertTriangle size={16} />
+
         <span>
-          This prototype combines sample demonstration records with
-          complaints submitted in this browser. It is not a live
-          government complaint database.
+          Live complaints are retrieved from the CivicLens backend.
+          Demonstration records are separately labelled DEMO and are
+          not actual government complaint records.
         </span>
       </div>
 

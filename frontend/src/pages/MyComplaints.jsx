@@ -11,21 +11,45 @@ import {
   Filter,
   ArrowUpRight,
   RefreshCw,
+  Brain,
+  Building2,
+  ShieldAlert,
+  Lightbulb,
+  Sparkles,
 } from "lucide-react";
 
+import { complaintAPI } from "../services/api";
 import "./MyComplaints.css";
 
 function MyComplaints() {
   const [complaints, setComplaints] = useState([]);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  const loadComplaints = () => {
-    const saved = JSON.parse(
-      localStorage.getItem("civiclens_complaints") || "[]"
-    );
+  const loadComplaints = async () => {
+    try {
+      setLoading(true);
+      setError("");
 
-    setComplaints(saved.reverse());
+      const data = await complaintAPI.getAll();
+
+      setComplaints(
+        [...data].sort(
+          (a, b) =>
+            new Date(b.created_at) - new Date(a.created_at)
+        )
+      );
+    } catch (err) {
+      console.error("Failed to load complaints:", err);
+
+      setError(
+        "Unable to load complaints. Please check your backend connection."
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -33,13 +57,18 @@ function MyComplaints() {
   }, []);
 
   const filteredComplaints = complaints.filter((complaint) => {
+    const query = search.toLowerCase();
+
     const matchesSearch =
-      complaint.title?.toLowerCase().includes(search.toLowerCase()) ||
-      complaint.location?.toLowerCase().includes(search.toLowerCase()) ||
-      complaint.category?.toLowerCase().includes(search.toLowerCase());
+      complaint.title?.toLowerCase().includes(query) ||
+      complaint.location?.toLowerCase().includes(query) ||
+      complaint.category?.toLowerCase().includes(query) ||
+      complaint.complaint_id?.toLowerCase().includes(query) ||
+      complaint.department?.toLowerCase().includes(query);
 
     const matchesStatus =
-      statusFilter === "All" || complaint.status === statusFilter;
+      statusFilter === "All" ||
+      complaint.status === statusFilter;
 
     return matchesSearch && matchesStatus;
   });
@@ -77,8 +106,15 @@ function MyComplaints() {
     return "pending";
   };
 
+  const getPriorityClass = (priority) => {
+    return priority?.toLowerCase() || "medium";
+  };
+
   return (
     <div className="my-complaints-page">
+
+      {/* PAGE HEADING */}
+
       <div className="my-complaints-heading">
         <div>
           <span className="complaints-eyebrow">
@@ -93,9 +129,16 @@ function MyComplaints() {
           </p>
         </div>
 
-        <button className="refresh-complaints" onClick={loadComplaints}>
-          <RefreshCw size={17} />
-          Refresh
+        <button
+          className="refresh-complaints"
+          onClick={loadComplaints}
+          disabled={loading}
+        >
+          <RefreshCw
+            size={17}
+            className={loading ? "refresh-spinning" : ""}
+          />
+          {loading ? "Loading..." : "Refresh"}
         </button>
       </div>
 
@@ -123,10 +166,13 @@ function MyComplaints() {
       {/* COMPLAINT LIST */}
 
       <div className="complaints-list-card">
+
         <div className="complaints-list-header">
           <div>
             <h2>Submitted Reports</h2>
-            <p>All your registered civic complaints in one place.</p>
+            <p>
+              All your registered civic complaints in one place.
+            </p>
           </div>
 
           <span className="complaint-count">
@@ -137,6 +183,7 @@ function MyComplaints() {
         {/* SEARCH AND FILTER */}
 
         <div className="complaints-toolbar">
+
           <div className="complaints-search">
             <Search size={18} />
 
@@ -161,11 +208,42 @@ function MyComplaints() {
               <option value="Resolved">Resolved</option>
             </select>
           </div>
+
         </div>
 
-        {/* EMPTY STATE */}
+        {/* LOADING */}
 
-        {filteredComplaints.length === 0 ? (
+        {loading ? (
+          <div className="complaints-empty">
+            <div className="empty-icon">
+              <RefreshCw size={32} />
+            </div>
+
+            <h3>Loading your complaints...</h3>
+            <p>Fetching the latest records from CivicLens.</p>
+          </div>
+
+        ) : error ? (
+
+          <div className="complaints-empty">
+            <div className="empty-icon">
+              <AlertCircle size={32} />
+            </div>
+
+            <h3>Something went wrong</h3>
+            <p>{error}</p>
+
+            <button
+              className="refresh-complaints"
+              onClick={loadComplaints}
+            >
+              <RefreshCw size={17} />
+              Try Again
+            </button>
+          </div>
+
+        ) : filteredComplaints.length === 0 ? (
+
           <div className="complaints-empty">
             <div className="empty-icon">
               {complaints.length === 0 ? (
@@ -187,16 +265,34 @@ function MyComplaints() {
                 : "Try changing your search or status filter."}
             </p>
           </div>
+
         ) : (
+
+          /* COMPLAINT CARDS */
+
           <div className="my-complaints-list">
+
             {filteredComplaints.map((complaint) => (
-              <div className="my-complaint-item" key={complaint.id}>
+
+              <div
+                className={`my-complaint-item ${
+                  complaint.priority === "Critical"
+                    ? "critical-complaint"
+                    : ""
+                }`}
+                key={complaint.id}
+              >
+
                 <div className="complaint-item-main">
+
                   <div className="complaint-item-icon">
                     <AlertCircle size={21} />
                   </div>
 
                   <div className="complaint-item-details">
+
+                    {/* TITLE AND STATUS */}
+
                     <div className="complaint-item-title-row">
                       <h3>{complaint.title}</h3>
 
@@ -214,7 +310,10 @@ function MyComplaints() {
                       {complaint.category}
                     </p>
 
+                    {/* META INFORMATION */}
+
                     <div className="complaint-item-meta">
+
                       <span>
                         <MapPin size={14} />
                         {complaint.location}
@@ -222,38 +321,141 @@ function MyComplaints() {
 
                       <span>
                         <CalendarDays size={14} />
-                        {new Date(complaint.createdAt).toLocaleDateString(
-                          "en-IN",
-                          {
-                            day: "numeric",
-                            month: "short",
-                            year: "numeric",
-                          }
-                        )}
+                        {new Date(
+                          complaint.created_at
+                        ).toLocaleDateString("en-IN", {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                        })}
                       </span>
+
                     </div>
 
                     <p className="complaint-description">
                       {complaint.description}
                     </p>
 
+                    {/* REFERENCE AND PRIORITY */}
+
                     <div className="complaint-item-footer">
+
                       <span>
-                        Reference: <strong>{complaint.id}</strong>
+                        Reference:{" "}
+                        <strong>{complaint.complaint_id}</strong>
                       </span>
 
-                      <span className={`priority-label ${complaint.priority?.toLowerCase()}`}>
+                      <span
+                        className={`priority-label ${getPriorityClass(
+                          complaint.priority
+                        )}`}
+                      >
                         {complaint.priority} Priority
                       </span>
+
                     </div>
+
+                    {/* AI ANALYSIS */}
+
+                    <div className="complaint-ai-panel">
+
+                      <div className="ai-panel-heading">
+                        <div className="ai-heading-icon">
+                          <Brain size={19} />
+                        </div>
+
+                        <div>
+                          <h4>CivicLens AI Analysis</h4>
+                          <span>
+                            Automated complaint assessment
+                          </span>
+                        </div>
+
+                        <Sparkles
+                          size={17}
+                          className="ai-sparkle"
+                        />
+                      </div>
+
+                      <div className="ai-analysis-grid">
+
+                        <div className="ai-detail">
+                          <span className="ai-detail-label">
+                            <Building2 size={14} />
+                            Assigned Department
+                          </span>
+
+                          <strong>
+                            {complaint.department || "Not assigned"}
+                          </strong>
+                        </div>
+
+                        <div className="ai-detail">
+                          <span className="ai-detail-label">
+                            <ShieldAlert size={14} />
+                            Detected Priority
+                          </span>
+
+                          <strong
+                            className={`ai-priority ${getPriorityClass(
+                              complaint.priority
+                            )}`}
+                          >
+                            {complaint.priority || "Not assessed"}
+                          </strong>
+                        </div>
+
+                        <div className="ai-detail">
+                          <span className="ai-detail-label">
+                            <CheckCircle2 size={14} />
+                            Classification Confidence
+                          </span>
+
+                          <strong>
+                            {complaint.classification_confidence || "Not available"}
+                          </strong>
+                        </div>
+
+                      </div>
+
+                      {complaint.priority_reason && (
+                        <div className="ai-explanation">
+                          <span>
+                            <AlertCircle size={15} />
+                            Why this priority?
+                          </span>
+
+                          <p>{complaint.priority_reason}</p>
+                        </div>
+                      )}
+
+                      {complaint.recommended_action && (
+                        <div className="ai-recommendation">
+                          <span>
+                            <Lightbulb size={16} />
+                            Recommended Action
+                          </span>
+
+                          <p>{complaint.recommended_action}</p>
+                        </div>
+                      )}
+
+                    </div>
+
                   </div>
                 </div>
 
-                <ArrowUpRight className="complaint-open-icon" size={19} />
+                <ArrowUpRight
+                  className="complaint-open-icon"
+                  size={19}
+                />
+
               </div>
             ))}
+
           </div>
         )}
+
       </div>
     </div>
   );

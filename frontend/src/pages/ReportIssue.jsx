@@ -1,7 +1,8 @@
 import { useState } from "react";
 import "./ReportIssue.css";
+import { complaintAPI } from "../services/api";
+
 import {
-  Camera,
   MapPin,
   AlertCircle,
   FileText,
@@ -24,6 +25,9 @@ function ReportIssue() {
   const [image, setImage] = useState(null);
   const [preview, setPreview] = useState(null);
   const [submitted, setSubmitted] = useState(false);
+  const [submittedComplaint, setSubmittedComplaint] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   const categories = [
     "Road Damage / Potholes",
@@ -40,6 +44,8 @@ function ReportIssue() {
       ...formData,
       [e.target.name]: e.target.value,
     });
+
+    setError("");
   };
 
   const handleImageChange = (e) => {
@@ -52,36 +58,60 @@ function ReportIssue() {
   };
 
   const removeImage = () => {
+    if (preview) {
+      URL.revokeObjectURL(preview);
+    }
+
     setImage(null);
     setPreview(null);
   };
 
-  const handleSubmit = (e) => {
+  // Submit complaint to FastAPI backend
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
-    const complaint = {
-      ...formData,
-      imageName: image?.name || null,
-      id: `CL-${Date.now()}`,
-      createdAt: new Date().toISOString(),
-      status: "Pending",
-    };
+    setLoading(true);
+    setError("");
 
-    const existingComplaints = JSON.parse(
-      localStorage.getItem("civiclens_complaints") || "[]"
-    );
+    try {
+      const complaintData = {
+        title: formData.title,
+        category: formData.category,
+        description: formData.description,
+        location: formData.location,
+        priority: formData.priority,
+        image_filename: image?.name || null,
+      };
 
-    localStorage.setItem(
-      "civiclens_complaints",
-      JSON.stringify([...existingComplaints, complaint])
-    );
+      const response = await complaintAPI.create(complaintData);
 
-    console.log("New complaint:", complaint);
+      console.log("Complaint created successfully:", response);
 
-    setSubmitted(true);
+      setSubmittedComplaint(response);
+      setSubmitted(true);
+    } catch (err) {
+      console.error("Complaint submission failed:", err);
+
+      const errorMessage =
+        err.response?.data?.detail ||
+        err.message ||
+        "Something went wrong. Please try again.";
+
+      setError(
+        typeof errorMessage === "string"
+          ? errorMessage
+          : "Please check your complaint details and try again."
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   const resetForm = () => {
+    if (preview) {
+      URL.revokeObjectURL(preview);
+    }
+
     setFormData({
       title: "",
       category: "",
@@ -93,8 +123,11 @@ function ReportIssue() {
     setImage(null);
     setPreview(null);
     setSubmitted(false);
+    setSubmittedComplaint(null);
+    setError("");
   };
 
+  // Success screen
   if (submitted) {
     return (
       <div className="report-page">
@@ -106,13 +139,21 @@ function ReportIssue() {
           <h1>Complaint Submitted!</h1>
 
           <p>
-            Your civic issue has been recorded successfully.
+            Your civic issue has been successfully recorded.
             You can track its progress through My Complaints.
           </p>
 
           <div className="success-reference">
+            <span>COMPLAINT REFERENCE</span>
+            <strong>
+              {submittedComplaint?.complaint_id}
+            </strong>
+
             <span>COMPLAINT TITLE</span>
-            <strong>{formData.title}</strong>
+            <strong>{submittedComplaint?.title}</strong>
+
+            <span>INITIAL STATUS</span>
+            <strong>{submittedComplaint?.status}</strong>
           </div>
 
           <button className="submit-btn" onClick={resetForm}>
@@ -178,11 +219,13 @@ function ReportIssue() {
             placeholder="e.g. Large pothole near main road"
             value={formData.title}
             onChange={handleChange}
+            minLength={5}
+            maxLength={255}
             required
           />
         </div>
 
-        {/* CATEGORY */}
+        {/* CATEGORY AND PRIORITY */}
 
         <div className="form-row">
 
@@ -242,6 +285,7 @@ function ReportIssue() {
             rows="5"
             value={formData.description}
             onChange={handleChange}
+            minLength={10}
             required
           />
 
@@ -275,20 +319,24 @@ function ReportIssue() {
         {/* IMAGE UPLOAD */}
 
         <div className="form-group">
-          <label>
-            Upload Evidence
-          </label>
+          <label>Upload Evidence</label>
 
           <label className="upload-area" htmlFor="issue-image">
 
             {preview ? (
               <div className="image-preview">
-                <img src={preview} alt="Complaint evidence preview" />
+                <img
+                  src={preview}
+                  alt="Complaint evidence preview"
+                />
 
                 <button
                   type="button"
                   className="remove-image"
-                  onClick={removeImage}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    removeImage();
+                  }}
                   aria-label="Remove image"
                 >
                   <X size={17} />
@@ -302,9 +350,7 @@ function ReportIssue() {
 
                 <h3>Upload an image of the issue</h3>
 
-                <p>
-                  Drag an image here or click to browse
-                </p>
+                <p>Drag an image here or click to browse</p>
 
                 <span>PNG, JPG or JPEG</span>
               </>
@@ -327,12 +373,31 @@ function ReportIssue() {
           <AlertCircle size={19} />
 
           <p>
-            Please provide accurate information. Your report will
-            initially be stored locally in this prototype.
+            Your complaint details will be saved to the CivicLens
+            backend database. Image file storage will be integrated
+            separately.
           </p>
         </div>
 
-        {/* SUBMIT */}
+        {/* ERROR */}
+
+        {error && (
+          <div
+            role="alert"
+            style={{
+              padding: "14px 16px",
+              marginTop: "14px",
+              borderRadius: "10px",
+              background: "rgba(239, 68, 68, 0.12)",
+              color: "#f87171",
+              border: "1px solid rgba(239, 68, 68, 0.3)",
+            }}
+          >
+            {error}
+          </div>
+        )}
+
+        {/* ACTIONS */}
 
         <div className="form-actions">
 
@@ -340,13 +405,18 @@ function ReportIssue() {
             type="button"
             className="cancel-btn"
             onClick={resetForm}
+            disabled={loading}
           >
             Clear Form
           </button>
 
-          <button type="submit" className="submit-btn">
+          <button
+            type="submit"
+            className="submit-btn"
+            disabled={loading}
+          >
             <Send size={17} />
-            Submit Complaint
+            {loading ? "Submitting..." : "Submit Complaint"}
           </button>
 
         </div>
